@@ -1,0 +1,866 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Prince Rescue — Bộ câu của bạn</title>
+  <meta name="author" content="Prince Rescue generator" />
+  <style>
+    :root{
+      --accent:#6b8cff; --accent2:#7ed0ff; --card:#fff; --radius:12px;
+    }
+    *{box-sizing:border-box}
+    body{ margin:0; font-family: "Segoe UI", Roboto, Arial, sans-serif; background:linear-gradient(180deg,#cfe8ff,#fffaf7); color:#122;}
+    .app{ max-width:1100px; margin:18px auto; padding:14px; }
+    .card{ background:var(--card); border-radius:12px; box-shadow:0 10px 30px rgba(20,30,80,0.08); padding:16px; }
+    h1,h2,h3{ margin:6px 0; }
+    .btn{ padding:10px 14px; border-radius:10px; border:0; cursor:pointer; background:linear-gradient(90deg,var(--accent),var(--accent2)); color:white; font-weight:700; }
+    .btn.secondary{ background:linear-gradient(90deg,#ffd19e,#ff9fb4); color:#321; }
+    .small{ font-size:13px; color:#445; }
+    .hero{ display:flex; gap:16px; align-items:center; position:relative; min-height:220px; overflow:hidden; }
+    .castle{ position:absolute; left:6%; top:4%; width:72%; height:120%; background:linear-gradient(180deg,#c1dffd,#9fc0ff); filter:blur(26px); opacity:0.32; border-radius:200px; }
+    label{ display:block; margin-top:8px; font-weight:600; color:#114; }
+    input[type="text"], input[type="password"], textarea{ width:100%; padding:10px; margin-top:6px; border-radius:8px; border:1px solid #e6f0ff; }
+    .map{ display:flex; gap:10px; align-items:center; justify-content:space-between; position:relative; height:160px; padding:12px; margin-top:12px; }
+    .stage{ flex:1; background:linear-gradient(180deg,#fff,#f9fbff); border-radius:12px; height:120px; display:flex; align-items:center; justify-content:center; flex-direction:column; transition:transform .3s, box-shadow .3s; }
+    .stage.current{ transform:translateY(-10px) scale(1.02); box-shadow:0 18px 40px rgba(40,80,160,0.08); outline:4px solid rgba(120,160,255,0.06); }
+    .prince{ position:absolute; top:18px; width:56px; height:56px; display:flex; align-items:center; justify-content:center; font-size:28px; z-index:20; pointer-events:none; transition:left .6s cubic-bezier(.2,.9,.3,1), top .45s; }
+    .prince.walking{ animation:stepBounce .5s steps(2) infinite; } @keyframes stepBounce{0%{transform:translateY(0)}50%{transform:translateY(-6px)}100%{transform:translateY(0)}}
+    .map-line{ position:absolute; left:6%; right:6%; top:92px; height:8px; background:linear-gradient(90deg,#bfe0ff,#ffd3e0); border-radius:8px; opacity:0.7; }
+
+    /* modal question */
+    .overlay{ display:none; position:fixed; inset:0; background:rgba(0,0,0,0.5); z-index:9999; align-items:center; justify-content:center; }
+    .overlay.active{ display:flex; }
+    .modal{ width:92%; max-width:900px; background:#fff; border-radius:14px; padding:18px; box-shadow:0 26px 80px rgba(0,0,0,0.25); }
+    .question-large{ font-size:20px; font-weight:800; margin-bottom:10px; }
+    .options-grid{ display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+    .opt{ padding:14px; border-radius:10px; background:#fbfbff; cursor:pointer; font-weight:700; border:2px solid transparent; }
+    .opt.disabled{ opacity:0.6; pointer-events:none; }
+
+    /* manager */
+    .manager{ display:flex; gap:12px; }
+    .q-list{ flex:2; max-height:420px; overflow:auto; border:1px solid #eee; padding:8px; border-radius:8px; }
+    .q-item{ padding:8px; border-bottom:1px solid #f1f1f1; display:flex; justify-content:space-between; gap:8px; align-items:flex-start; }
+    .q-form{ flex:1; border:1px solid #eee; padding:8px; border-radius:8px; max-height:420px; overflow:auto; }
+
+    @media (max-width:900px){ .options-grid{ grid-template-columns:1fr; } .manager{ flex-direction:column; } .map{ flex-direction:column; } }
+  
+    /* 3D-style map enhancements */
+    .map-3d { perspective: 1200px; perspective-origin: 50% 40%; }
+    .stages-3d { display:flex; gap:18px; align-items:flex-end; justify-content:center; transform-style:preserve-3d; height:220px; padding:24px; }
+    .stage-3d { width:120px; height:160px; border-radius:12px; background:linear-gradient(180deg,#ffffff,#eef6ff); box-shadow:0 8px 30px rgba(12,30,80,0.08); display:flex; flex-direction:column; align-items:center; justify-content:center; transition: transform 700ms cubic-bezier(.2,.9,.3,1), box-shadow 400ms, filter 400ms; transform-style:preserve-3d; backface-visibility:hidden; padding:8px; }
+    .stage-3d .label { margin-top:8px; font-weight:700; color:#123; }
+    .stage-3d::before { content:''; position:absolute; width:90px; height:40px; left:50%; transform:translateX(-50%) translateZ(-40px); top:calc(100% - 12px); border-radius:50%; filter:blur(10px); opacity:0.18; background:linear-gradient(90deg, rgba(0,0,0,0.06), rgba(0,0,0,0.02)); z-index:-1; }
+    .stage-3d.current { transform: translateY(-22px) translateZ(80px) scale(1.06) rotateX(6deg); box-shadow:0 26px 60px rgba(20,40,90,0.12); filter:brightness(1.03); z-index:5; }
+    .stage-3d.past { transform: translateY(6px) translateZ(20px) rotateX(2deg) scale(.96); opacity:0.9; }
+    .stage-3d.upcoming { transform: translateY(12px) translateZ(0px) rotateX(0deg) scale(0.94); opacity:0.85; }
+    .prince-3d { position:absolute; width:64px; height:64px; display:flex; align-items:center; justify-content:center; font-size:34px; transition: transform 700ms cubic-bezier(.2,.9,.3,1), left 700ms, top 700ms; z-index:50; transform-style:preserve-3d; }
+    .map-line { position:absolute; left:6%; right:6%; top:84px; height:10px; background:linear-gradient(90deg,#bfe0ff,#ffd3e0); border-radius:8px; opacity:0.6; transform:translateZ(-60px); }
+    /* simple 3D ground */
+    .map-ground { position:absolute; left:6%; right:6%; bottom:8px; height:40px; background:linear-gradient(180deg,#e9f5ff,#ffffff); border-radius:6px; transform:translateZ(-80px); }
+    /* responsive tweaks */
+    @media (max-width:900px){ .stages-3d{ height:180px; gap:8px; } .stage-3d{ width:90px; height:120px; } .prince-3d{ font-size:26px; width:48px; height:48px; } }
+
+</style>
+</head>
+<body>
+  <div class="app">
+    <!-- Victory audio provided by user -->
+    <audio id="victoryAudio" preload="auto" src="Am_thanh_chuc_mung_chien_thang-www_tiengdong_com.mp3"></audio>
+    
+
+    <div id="screen-login" class="card">
+      <div class="hero">
+        <div class="castle" aria-hidden="true"></div>
+        <div style="width:420px;">
+          <h1>Prince Rescue</h1>
+          <p class="small">Nhập Họ tên và Lớp → BẮT ĐẦU. Mỗi chặng gồm 5 câu. Trả lời sai → Game Over (báo cáo).</p>
+          <label for="playerName">Họ và tên</label>
+          <input id="playerName" type="text" placeholder="VD: Trần Thị Vân Anh" />
+          <label for="playerClass">Lớp</label>
+          <input id="playerClass" type="text" placeholder="VD: 9A1" />
+          <label for="adminPassword">Admin (mở CHỈNH CÂU HỎI)</label>
+          <input id="adminPassword" type="password" placeholder="Nhập mật khẩu admin" />
+          <div style="margin-top:8px;"><button class="btn secondary" id="btnAdminViewLeaderboard">XEM BẢNG (Admin)</button></div>
+          <div style="margin-top:8px; display:flex; gap:8px;">
+            <button class="btn" id="btnStart">BẮT ĐẦU</button>
+            <button class="btn secondary" id="btnEditQuestions">CHỈNH CÂU HỎI</button>
+            <button class="btn secondary" id="btnLeaderboard">BẢNG XẾP HẠNG</button>
+          </div>
+          <div id="loginError" class="small" style="color:#a00; display:none; margin-top:8px;"></div>
+        </div>
+
+        <div style="flex:1; padding:12px;">
+          <div style="background:rgba(255,255,255,0.95); padding:12px; border-radius:10px;">
+            <strong>Gợi ý</strong>
+            <ul style="margin:8px 0 0 18px;">
+              <li>Mỗi chặng 5 câu → thắng: 5 chặng (25 câu).</li>
+              <li>CHỈNH CÂU HỎI lưu vào localStorage.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Game screen -->
+    <div id="screen-game" class="card" style="display:none;">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <div class="small">Người chơi: <strong id="metaName">-</strong> · Lớp: <strong id="metaClass">-</strong></div>
+        <div class="small">Chặng: <strong id="metaStage">1/5</strong> · Câu: <strong id="metaQInStage">1/5</strong></div>
+      </div>
+
+      
+    <div class="map map-3d" id="map" style="position:relative; height:260px; margin-top:18px;">
+      <div class="map-line"></div>
+      <div class="map-ground"></div>
+      <div class="stages-3d" id="stages3d" style="position:relative; z-index:2;">
+        <div class="stage-3d current" id="stage-0" data-index="0"><div style="font-size:34px;">🌊</div><div class="label">Sông</div></div>
+        <div class="stage-3d upcoming" id="stage-1" data-index="1"><div style="font-size:34px;">🏔️</div><div class="label">Núi</div></div>
+        <div class="stage-3d upcoming" id="stage-2" data-index="2"><div style="font-size:34px;">🌲🦅</div><div class="label">Rừng</div></div>
+        <div class="stage-3d upcoming" id="stage-3" data-index="3"><div style="font-size:34px;">🪤</div><div class="label">Bẫy</div></div>
+        <div class="stage-3d upcoming" id="stage-4" data-index="4"><div style="font-size:34px;">🏰</div><div class="label">Lâu đài</div></div>
+      </div>
+      <div id="prince" class="prince-3d">🤴</div>
+    </div>
+  </div>
+        <div class="stage" id="stage-1"><div>🏔️</div><div>Núi</div></div>
+        <div class="stage" id="stage-2"><div>🌲🦅</div><div>Rừng</div></div>
+        <div class="stage" id="stage-3"><div>🪤</div><div>Bẫy</div></div>
+        <div class="stage" id="stage-4"><div>🏰</div><div>Lâu đài</div></div>
+      </div>
+    </div>
+
+    <!-- Question modal -->
+    <div id="questionOverlay" class="overlay" >
+      <div class="modal">
+        <div class="question-large" id="qmTitle">Câu hỏi</div>
+        <div id="qmText" style="font-size:18px; margin-bottom:12px;"></div>
+        <div id="qmOptions" class="options-grid"></div>
+        <div id="qmFeedback" style="font-weight:800;margin-top:10px; display:none;"></div>
+        <div style="display:flex; justify-content:space-between; margin-top:10px;">
+          <div class="small" id="qmStageInfo"></div>
+          <div>
+            <button class="btn secondary" id="qmQuit">Thoát</button>
+            <button class="btn" id="qmNext" style="display:none">Tiếp</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Game Over -->
+    <div id="screen-gameover" class="card" style="display:none; text-align:center;">
+      <h2>Bạn trả lời sai, hoàng tử không thể vượt qua thử thách!</h2>
+      <div id="gameoverReport" style="margin-top:12px; background:#fff6f6;padding:12px;border-radius:8px;border:1px solid #ffdcdc;"></div>
+      <div style="margin-top:12px;">
+        <button class="btn" id="btnRetry">CHƠI LẠI</button>
+        <button class="btn secondary" id="btnLeaderboardFromGameOver">BẢNG XẾP HẠNG</button>
+      </div>
+    </div>
+
+    <!-- WIN -->
+    <div id="screen-win" class="card" style="display:none; text-align:center;">
+      <div style="font-size:48px;">👸🏰🤴</div>
+      <h2 id="winTitle">Chúc mừng!</h2>
+      <div id="winSub" class="small"></div>
+      <div id="finalTime" style="font-weight:700;margin-top:8px;"></div>
+      <div id="fireworksArea" style="height:120px;margin-top:8px;"></div>
+      <div style="margin-top:12px;">
+        <button class="btn" id="btnViewLeaderboardFromWin">BẢNG XẾP HẠNG</button>
+        <button class="btn secondary" id="btnPlayAgainFromWin">CHƠI LẠI</button>
+      </div>
+    </div>
+
+    <!-- LEADERBOARD -->
+    <div id="screen-leaderboard" class="card" style="display:none;">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <h3 style="margin:0">Bảng xếp hạng — TOP 10</h3>
+        <div>
+          <button class="btn" id="btnClearLeaderboard">XÓA TẤT CẢ</button>
+          <button class="btn secondary" id="btnCloseLeaderboard">ĐÓNG</button>
+        </div>
+      </div>
+      <div id="leaderboardMessage" class="small" style="margin-top:8px;"></div>
+      <table style="width:100%; margin-top:8px; border-collapse:collapse;">
+        <thead><tr><th>Hạng</th><th>Họ tên</th><th>Lớp</th><th>Thời gian (s)</th><th>Ngày</th></tr></thead>
+        <tbody id="leaderboardBody"></tbody>
+      </table>
+    </div>
+
+    <!-- QUESTIONS MANAGER -->
+    <div id="questionsModal" class="card" style="display:none; margin-top:12px;">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <h3 style="margin:0">Quản lý bộ câu hỏi</h3>
+        <div>
+          <button class="btn" id="btnExportCSV">Xuất CSV</button>
+          <button class="btn" id="btnExportJSON">Xuất JSON</button>
+          <button class="btn secondary" id="btnImportCSV">Nhập CSV</button>
+          <button class="btn secondary" id="btnResetQuestions">Reset mặc định</button>
+          <button class="btn secondary" id="btnCloseQuestions">Đóng</button>
+        </div>
+      </div>
+
+      <div style="margin-top:12px;" class="manager">
+        <div class="q-list" id="qList"></div>
+        <div class="q-form">
+          <h4 id="formTitle">Thêm câu mới</h4>
+          <label>Question</label>
+          <textarea id="formQuestion" rows="4"></textarea>
+          <label>Option A</label><input id="formA" type="text" />
+          <label>Option B</label><input id="formB" type="text" />
+          <label>Option C</label><input id="formC" type="text" />
+          <label>Option D</label><input id="formD" type="text" />
+          <label>Correct (A/B/C/D)</label><input id="formCorrect" type="text" maxlength="1" style="width:80px" />
+          <div style="margin-top:8px; display:flex; gap:8px;">
+            <button class="btn" id="btnAddQuestion">Thêm</button>
+            <button class="btn" id="btnSaveEdit" style="display:none">Lưu sửa</button>
+            <button class="btn secondary" id="btnClearForm">Xóa form</button>
+          </div>
+          <div id="formMsg" class="small" style="margin-top:8px;color:#a00;display:none"></div>
+          <div style="margin-top:12px;">
+            <div style="font-weight:700;margin-bottom:6px">JSON hiện tại</div>
+            <textarea id="questionsTextarea" rows="8"></textarea>
+          </div>
+          <input type="file" id="csvFileInput" accept=".csv" style="display:none" />
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+
+/* =========================
+   ONLINE LEADERBOARD CONFIG
+   - Option A (recommended): Google Sheets via Apps Script (see instructions below)
+   - Option B: A JSON storage service (jsonbin.io) — requires API key
+   Set LEADERBOARD_ENDPOINT to your deployed Apps Script URL (do not include ? for GET/POST)
+*/
+const LEADERBOARD_ENDPOINT = ""; // <-- paste your Apps Script webhook URL here (recommended)
+const LEADERBOARD_USE_LOCAL_FALLBACK = true; // if online unavailable, save to localStorage
+
+// send score to server (Apps Script expects JSON {name, class, time, date})
+async function sendScoreOnline(score){
+  if(!LEADERBOARD_ENDPOINT) throw new Error("No endpoint configured");
+  const url = LEADERBOARD_ENDPOINT + "/add"; // POST to /add
+  const resp = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(score),
+  });
+  if(!resp.ok) throw new Error("Server returned " + resp.status);
+  return await resp.json();
+}
+
+// fetch top scores from server
+async function fetchTopOnline(){
+  if(!LEADERBOARD_ENDPOINT) throw new Error("No endpoint configured");
+  const url = LEADERBOARD_ENDPOINT + "/list"; // GET from /list
+  const resp = await fetch(url);
+  if(!resp.ok) throw new Error("Server returned " + resp.status);
+  return await resp.json();
+}
+
+// wrapper used by game when saving/fetching leaderboard
+async function saveScore(score){
+  // try online first
+  try{
+    if(LEADERBOARD_ENDPOINT){
+      await sendScoreOnline(score);
+      return {ok:true, online:true};
+    }
+  }catch(e){
+    console.warn("Online save failed:", e);
+  }
+  // fallback to local
+  try{
+    const raw = localStorage.getItem(LEADERBOARD_KEY);
+    const arr = raw ? JSON.parse(raw) : [];
+    arr.push(score);
+    localStorage.setItem(LEADERBOARD_KEY, JSON.stringify(arr));
+    return {ok:true, online:false};
+  }catch(e){
+    return {ok:false, error:e};
+  }
+}
+
+async function loadTop(){
+  // try online
+  if(LEADERBOARD_ENDPOINT){
+    try{
+      const j = await fetchTopOnline();
+      if(Array.isArray(j)) return j;
+    }catch(e){
+      console.warn("Online load failed:", e);
+    }
+  }
+  // fallback local
+  const raw = localStorage.getItem(LEADERBOARD_KEY);
+  return raw ? JSON.parse(raw) : [];
+}
+
+    /************************************************************************
+     * Prince Rescue — Full single file
+     * Questions provided by the user (from file /mnt/data/BT 9.docx). See source:
+     * :contentReference[oaicite:1]{index=1}
+     *
+     * - 5 stages, 5 questions each (uses 25 picks; pool 20 -> some repeat allowed).
+     * - Admin manager for editing questions (saved in localStorage).
+     * - Leaderboard saved to localStorage (max 999 entries).
+     ************************************************************************/
+
+    const STAGES = 5;
+    const QUESTIONS_PER_STAGE = 5;
+    const LEADERBOARD_KEY = "leaderboardPrinceRescue";
+    const CUSTOM_POOL_KEY = "prince_question_pool_custom";
+    const SOUND_KEY = "prince_sound_enabled";
+    const ADMIN_PASSWORD = "admin123"; // change if needed
+
+    /***********************
+     * QUESTION POOL (from uploaded docx)
+     * Correct answers determined from leading '=' in the original docx.
+     ***********************/
+    const DEFAULT_QUESTION_POOL = [
+      { question: "Bi A có trọng lượng lớn gấp đôi bi B. Cùng một lúc tại một mái nhà ở cùng độ cao, bi A được thả còn bi B được ném theo phương ngang với tốc độ lớn. Bỏ qua sức cản không khí. Hãy cho biết câu nào sau đây đúng?", options:["A. A chạm đất trước.","B. A chạm đất sau B.","C. Cả hai chạm đất cùng lúc.","D. Chưa đủ thông tin trả lời."], correct:"C" },
+      { question: "Một vật ném theo phương ngang. Khi đang chuyển động sẽ chịu tác dụng của các lực.", options:["A. lực ném và trọng lực .","B. lực cản của không khí và trọng lực.","C. lực ném và lực ma sát.","D. trọng lực và phản lực đàn hồi."], correct:"B" },
+      { question: "Đối với hai vật bị ném ngang thì vật nào có", options:["A. vận tốc ban đầu lớn hơn và khối lượng lớn hơn thì bay xa hơn.","B. khối lượng lớn hơn thì bay xa hơn.","C. khối lượng nhỏ hơn thì bay xa hơn.","D. vận tốc ban đầu và độ cao ban đầu lớn hơn thì bay xa hơn."], correct:"D" },
+      { question: "Một vật ném theo phương ngang. Khi đang chuyển động sẽ chịu tác dụng của các lực:", options:["A. lực ném và trọng lực .","B. lực cản của không khí và trọng lực.","C. lực ném và lực ma sát.","D. trọng lực và phản lực đàn hồi."], correct:"B" },
+      { question: "Trong chuyển động ném ngang, gia tốc của vật tại một vị trí bất kì luôn có hướng theo", options:["A. phương ngang, cùng chiều chuyển động.","B. phương ngang, ngược chiều chuyển động.","C. phương thẳng đứng, chiều từ trên xuống.","D. phương thẳng đứng, chiều từ dưới lên."], correct:"C" },
+      { question: "Một vật có khối lượng M, được ném ngang với vận tốc ban đầu V ở độ cao h. Bỏ qua sức cản không khí. Tầm bay xa của vật phụ thuộc vào", options:["A. M và v.","B. M và h.","C. V và h.","D. M, V và h."], correct:"C" },
+      { question: "Để tăng tầm xa của vật ném theo phương ngang với sức cản không khí không đáng kể thì biện pháp nào sau đây có hiệu quả nhất?", options:["A. Giảm khối lượng vật ném.","B. Tăng độ cao điểm ném.","C. Giảm độ cao điểm ném.","D. Tăng vận tốc ném."], correct:"D" },
+      { question: "Từ một độ cao, ném đồng thời hai vật theo phương ngang với vận tốc khác nhau v1 > v2", options:["A. Vật 1 sẽ rơi chạm đất trước vật 2.","B. vật 1 sẽ rơi xa hơn vật 2.","C. Cả hai vật chạm đất cùng lúc.","D. Câu B và C đều đúng."], correct:"D" },
+      { question: "Một vật được ném từ độ cao H với vận tốc ban đầu v0 theo phương nằm ngang. Nếu bỏ qua sức cản của không khí thì tầm xa L", options:["A. tăng 4 lần khi v0 tăng 2 lần.","B. tăng 2 lần khi H tăng 2 lần.","C. giảm 2 lần khi H giảm 4 lần.","D. giảm 2 lần khi v0 giảm 4 lần."], correct:"C" },
+      { question: "Một viên bi được ném theo phương ngang với vận tốc 2 m/s từ độ cao 5 m so với mặt đất. Lấy g = 10 m/s2. Tầm ném xa của viên bi là", options:["A. 2,82 m.","B. 1 m.","C. 1,41 m.","D. 2 m"], correct:"D" },
+      { question: "Vật A có khối lượng gấp hai lần vật B. Ném hai vật theo phương ngang với cùng tốc độ đầu ở cùng một vị trí. Nếu bỏ qua mọi lực cản thì", options:["A. vị trí chạm đất của vật A xa hơn vị trí chạm đất của vật B.","B. vị trí chạm đất của vật B xa hơn vị trí chạm đất của vật A.","C. vật A và B rơi cùng vị trí.","D. chưa đủ dữ kiện để đưa ra kết luận về vị trí của hai vật."], correct:"C" },
+      { question: "Bi A có khối lượng lớn gấp 4 lần bi B. Tại cùng một lúc và ở cùng một độ cao, bi A được thả rơi còn bi B được ném theo phương nằm ngang. Nếu coi sức cản của không khí là không đáng kể thì", options:["A. bi A rơi chạm đất trước bi B","B. bi A rơi chạm đất sau bi B","C. cả hai bi đều rơi chạm đất cùng một lúc với vận tốc bằng nhau.","D. cả hai bi đều rơi chạm đất cùng một lúc với vận tốc khác nhau."], correct:"D" },
+      { question: "Một vật khối lượng m, được ném ngang từ độ cao h với vận tốc ban đầu v0. Tầm bay xa của nó phụ thuộc vào", options:["A. m và v0.","B. m và h .","C. v0 và h.","D. m, v0 và h."], correct:"C" },
+      { question: "Đối với hai vật bị ném ngang thì vật nào có", options:["A. vận tốc ban đầu lớn hơn và khối lượng lớn hơn thì bay xa hơn.","B. khối lượng lớn hơn thì bay xa hơn.","C. khối lượng nhỏ hơn thì bay xa hơn.","D. vận tốc ban đầu và độ cao lớn hơn thì bay xa hơn."], correct:"D" },
+      { question: "Để tăng tầm xa của vật ném theo phương ngang với sức cản không khí không đáng kể thì biện pháp hiệu quả nhất là", options:["A. giảm khối lượng vật ném.","B. tăng độ cao điểm ném.","C. giảm độ cao điểm ném.","D. tăng vận tốc ném."], correct:"D" },
+      { question: "Chọn phát biểu sai cho chuyển động ném ngang.", options:["A. Gia tốc trong chuyển động ném ngang luôn không đổi cả về phương, chiều và độ lớn. Đó chính là gia tốc trọng trường .","B. Vì gia tốc luôn không đổi nên đó là chuyển động thẳng biến đổi đều.","C. Độ lớn vận tốc tăng dần theo thời gian.","D. Thời gian chuyển động ném ngang bằng thời gian rơi tự do từ cùng độ cao ban đầu."], correct:"B" },
+      { question: "Từ trên một máy bay đang chuyển động đều theo phương nằm ngang, người ta thả một vật rơi xuống đất. Bỏ qua sức cản của không khí. Nhận xét nào sau đây là sai?", options:["A. Người quan sát đứng trên mặt đất nhìn thấy quỹ đạo của vật là một phần của Parabol.","B. Người quan sát đứng trên máy bay nhìn thấy quỹ đạo của vật là một phần của Parabol.","C. Người quan sát đứng trên máy bay nhìn thấy quỹ đạo của vật là một đường thẳng đứng.","D. Vị trí chạm đất ở ngay phía dưới máy bay theo phương thẳng đứng."], correct:"C" },
+      { question: "Tầm bay xa của vật là khoảng cách giữa", options:["A. điểm ném và điểm cao nhất của quỹ đạo.","B. điểm cao nhất của quỹ đạo và điếm rơi.","C. điểm cao nhất của quỹ đạo và điểm có gia tốc bằng 0.","D. điểm ném và điểm rơi trên mặt đất."], correct:"D" },
+      { question: "Chọn phát biểu đúng cho chuyển động ném xiên góc .", options:["A. Có thể phân tích thành hai chuyển động thành phần: chuyển động thẳng đều dọc trục ngang Ox với vận tốc vocos  và rơi tự do theo phương thẳng đứng.","B. Chuyển động thành phần dọc trục thẳng đứng có gia tốc không đổi và luôn có dấu âm “– “ chứng tỏ đó là chuyển động chậm dần đều.","C. Chuyển động thành phần dọc trục ngang là chuyển động theo quán tính.","D. Vận tốc chuyển động thành phần theo phương thẳng đứng Oy lúc đầu dương về sau âm chứng tỏ lúc đầu nhanh dần đều về sau chậm dần đều."], correct:"C" },
+      { question: "Trong chuyển động của vật được ném xiên từ mặt đất thì đại lượng nào sau đây không đổi?", options:["A. Gia tốc của vật.","B. Độ cao của vật.","C. Khoảng cách theo phương nằm ngang từ điểm vật được ném tới vật.","D. vận tốc của vật."], correct:"A" }
+    ];
+
+    // runtime pool (load custom from localStorage)
+    const QUESTION_POOL = [];
+    function loadQuestionPool(){
+      try{
+        const raw = localStorage.getItem(CUSTOM_POOL_KEY);
+        if(raw){
+          const parsed = JSON.parse(raw);
+          if(Array.isArray(parsed) && parsed.length>0){
+            const ok = parsed.every(it=> it && typeof it.question==="string" && Array.isArray(it.options) && it.options.length===4 && ["A","B","C","D"].includes(it.correct));
+            if(ok){ QUESTION_POOL.length=0; parsed.forEach(x=>QUESTION_POOL.push(x)); return; }
+          }
+        }
+      }catch(e){ console.warn("load pool",e); }
+      QUESTION_POOL.length=0;
+      DEFAULT_QUESTION_POOL.forEach(q=> QUESTION_POOL.push(JSON.parse(JSON.stringify(q))));
+    }
+    loadQuestionPool();
+
+    // state
+    let playerName="", playerClass="", startTime=null;
+    let stageIndex=0, qInStageIndex=0;
+    let selectedQuestionIndexes=[];
+    let lastWrong=null;
+
+    // DOM refs
+    const $ = id => document.getElementById(id);
+    const screenLogin = $("screen-login"), screenGame = $("screen-game"), qOverlay = $("questionOverlay");
+    const qmText = $("qmText"), qmOptions = $("qmOptions"), qmFeedback = $("qmFeedback"), qmStageInfo = $("qmStageInfo"), qmTitle = $("qmTitle");
+    const metaName = $("metaName"), metaClass = $("metaClass"), metaStage = $("metaStage"), metaQInStage = $("metaQInStage");
+    const prince = $("prince");
+
+    // audio: simple tones
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    let audioCtx=null;
+    function ensureAudio(){ if(!audioCtx) audioCtx = new AudioCtx(); }
+    function isSoundEnabled(){ return localStorage.getItem(SOUND_KEY) !== "false"; }
+    function playTone(freq, dur=0.12, type="sine", vol=0.12, when=0){ if(!isSoundEnabled()) return; ensureAudio(); const o = audioCtx.createOscillator(); const g = audioCtx.createGain(); o.type = type; o.frequency.value = freq; g.gain.value = 0.0001; o.connect(g); g.connect(audioCtx.destination); const now = audioCtx.currentTime + when; g.gain.linearRampToValueAtTime(vol, now+0.002); g.gain.exponentialRampToValueAtTime(0.0001, now+dur); o.start(now); o.stop(now+dur+0.02); }
+
+    // helpers
+    function show(el){ document.querySelectorAll('.card, #questionOverlay').forEach(e=>e.style.display="none"); if(el===qOverlay) qOverlay.classList.add('active'); else if(el===$("questionsModal")) $("questionsModal").style.display = "none"; if(el!==qOverlay) qOverlay.classList.remove('active'); if(el && el.id){ if(el.id==='questionsModal') el.style.display='block'; else el.style.display='block'; } }
+    function showScreenById(id){ document.querySelectorAll('#screen-login, #screen-game, #screen-gameover, #screen-win, #screen-leaderboard, #questionsModal').forEach(e=>e.style.display='none'); if(id==='questionOverlay'){ qOverlay.classList.add('active'); } else { qOverlay.classList.remove('active'); const el = document.getElementById(id); if(el) el.style.display='block'; } }
+    function formatDT(d){ const p=n=>n<10?"0"+n:n; return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`; }
+
+    // pick question indexes safely
+    function pickQuestionIndexes(){
+      const total = STAGES * QUESTIONS_PER_STAGE;
+      const pool = Array.from({length: QUESTION_POOL.length}, (_,i)=>i);
+      if(pool.length===0){
+        console.warn("QUESTION_POOL empty!"); return Array.from({length:total}, ()=>0);
+      }
+      for(let i=pool.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [pool[i],pool[j]]=[pool[j],pool[i]]; }
+      const res=[]; let idx=0;
+      while(res.length < total){ if(idx >= pool.length) idx = 0; res.push(pool[idx++]); }
+      return res;
+    }
+
+    // prince position helpers
+    function getStageCenter(i){
+      const targ = $("stage-"+i);
+      const rm = $("map").getBoundingClientRect();
+      const rt = targ.getBoundingClientRect();
+      const left = (rt.left - rm.left) + (rt.width/2) - (prince.offsetWidth/2);
+      const top = (rt.top - rm.top) - 22;
+      return {left, top};
+    }
+    function setPrinceAtStage(i){
+      document.querySelectorAll('.stage').forEach(s=>s.classList.remove('current'));
+      const idx = Math.min(i, STAGES-1);
+      const st = $("stage-"+idx);
+      if(st) st.classList.add('current');
+      const pos = getStageCenter(idx);
+      prince.style.left = pos.left + 'px';
+      prince.style.top = pos.top + 'px';
+    }
+    function animatePrinceToStage(target, cb){
+      const startLeft = parseFloat(prince.style.left||0), startTop = parseFloat(prince.style.top||0);
+      const end = getStageCenter(Math.min(target, STAGES-1));
+      const dur = 620;
+      const t0 = performance.now();
+      prince.classList.add('walking');
+      function ease(t){ return 1 - Math.pow(1 - t, 3); }
+      function frame(now){
+        const t = Math.min(1, (now - t0)/dur);
+        const e = ease(t);
+        prince.style.left = (startLeft + (end.left - startLeft) * e) + 'px';
+        prince.style.top = (startTop + (end.top - startTop) * e) + 'px';
+        if(t < 1) requestAnimationFrame(frame); else { prince.classList.remove('walking'); if(cb) cb(); }
+      }
+      requestAnimationFrame(frame);
+      document.querySelectorAll('.stage').forEach(s=>s.classList.remove('current'));
+      const st = $("stage-"+Math.min(target, STAGES-1)); if(st) st.classList.add('current');
+    }
+    window.addEventListener('resize', ()=> setPrinceAtStage(stageIndex));
+
+    // question modal logic
+    function updateMeta(){ metaName.textContent = playerName; metaClass.textContent = playerClass; metaStage.textContent = `${Math.min(stageIndex+1,STAGES)}/${STAGES}`; metaQInStage.textContent = `${Math.min(qInStageIndex+1,QUESTIONS_PER_STAGE)}/${QUESTIONS_PER_STAGE}`; qmStageInfo.textContent = `Chặng ${Math.min(stageIndex+1,STAGES)}/${STAGES}`; }
+    function getCurrentQuestion(){
+      const idxFlat = stageIndex * QUESTIONS_PER_STAGE + qInStageIndex;
+      const poolIdx = selectedQuestionIndexes[idxFlat];
+      if(typeof poolIdx !== "number" || poolIdx < 0 || poolIdx >= QUESTION_POOL.length) return null;
+      return QUESTION_POOL[poolIdx];
+    }
+    function showQuestion(){
+      const q = getCurrentQuestion();
+      if(!q){ alert("Không có câu hợp lệ. Vui lòng kiểm tra bộ câu trong CHỈNH CÂU HỎI."); resetToLogin(); showScreenById('screen-login'); return; }
+      qmTitle.textContent = `Chặng ${stageIndex+1} — Câu ${qInStageIndex+1}`;
+      qmText.textContent = q.question;
+      qmOptions.innerHTML = '';
+      const letters = ['A','B','C','D'];
+      q.options.forEach((opt, i)=>{
+        const b = document.createElement('div');
+        b.className = 'opt';
+        b.dataset.letter = letters[i];
+        b.innerHTML = `<strong>${letters[i]}.</strong> ${opt.replace(/^[A-D]\.\s*/,'')}`;
+        b.addEventListener('click', onOptionClick);
+        qmOptions.appendChild(b);
+      });
+      qmFeedback.style.display='none';
+      updateMeta();
+      qOverlay.classList.add('active');
+    }
+    function hideQuestion(){ qOverlay.classList.remove('active'); }
+
+    function onOptionClick(e){
+      const btn = e.currentTarget;
+      const sel = btn.dataset.letter;
+      const q = getCurrentQuestion();
+      if(!q) return;
+      if(sel === q.correct){
+        qmFeedback.style.display='block'; qmFeedback.style.color='#0a7'; qmFeedback.textContent = 'Chính xác!';
+        Array.from(qmOptions.querySelectorAll('.opt')).forEach(o=>o.classList.add('disabled'));
+        playTone(880,0.08,'square',0.12);
+        setTimeout(()=>{
+          // move to next question
+          if(qInStageIndex + 1 >= QUESTIONS_PER_STAGE){
+            // finish stage
+            animatePrinceToStage(stageIndex+1, ()=>{});
+            stageIndex++; qInStageIndex = 0;
+          } else { qInStageIndex++; }
+          updateMeta();
+          if(stageIndex >= STAGES){
+            hideQuestion();
+            onWin();
+            return;
+          }
+          setTimeout(()=>{ setPrinceAtStage(Math.min(stageIndex, STAGES-1)); showQuestion(); }, 420);
+        }, 420);
+      } else {
+        const correctText = q.options[['A','B','C','D'].indexOf(q.correct)];
+        lastWrong = { question: q.question, selected: sel, selectedText: btn.textContent, correct: q.correct, correctText, stage: stageIndex+1, qInStage: qInStageIndex+1 };
+        qmFeedback.style.display='block'; qmFeedback.style.color='#c22'; qmFeedback.textContent = 'Sai rồi — Hoàng tử thất bại.';
+        playTone(320,0.12,'sawtooth',0.10);
+        setTimeout(()=>{ hideQuestion(); showGameOver(); }, 700);
+      }
+    }
+
+    // start game (with checks)
+    function startGame(){
+      const name = $("playerName").value.trim(), cls = $("playerClass").value.trim();
+      if(!name || !cls){ $("loginError").style.display='block'; $("loginError").textContent='Vui lòng nhập Họ và tên và Lớp.'; return; }
+      loadQuestionPool();
+      if(!Array.isArray(QUESTION_POOL) || QUESTION_POOL.length===0){ alert('Không có câu trong bộ câu. Vui lòng CHỈNH CÂU HỎI và import/nhập câu.'); return; }
+      $("loginError").style.display='none';
+      playerName = name; playerClass = cls;
+      localStorage.setItem('prince_playerName', playerName); localStorage.setItem('prince_playerClass', playerClass);
+      // start time
+      startTime = Date.now();
+      stageIndex = 0; qInStageIndex = 0; selectedQuestionIndexes = pickQuestionIndexes(); lastWrong = null;
+      updateMeta();
+      setPrinceAtStage(0);
+      playTone(1100,0.12,'sine',0.14);
+      setTimeout(()=>{ showScreenById('screen-game'); showQuestion(); }, 420);
+    }
+
+    // Game over & report
+    function showGameOver(){
+      if(!lastWrong){ $("gameoverReport").innerHTML = '<div>Không có thông tin.</div>'; }
+      else {
+        $("gameoverReport").innerHTML = `
+          <div><strong>Câu sai:</strong> ${escapeHtml(lastWrong.question)}</div>
+          <div><strong>Chặng:</strong> ${lastWrong.stage} · <strong>Câu trong chặng:</strong> ${lastWrong.qInStage}</div>
+          <div><strong>Bạn chọn:</strong> ${escapeHtml(lastWrong.selected)} · ${escapeHtml(lastWrong.selectedText)}</div>
+          <div><strong>Đáp án đúng:</strong> ${escapeHtml(lastWrong.correct)} · ${escapeHtml(lastWrong.correctText)}</div>
+        `;
+      }
+      showScreenById('screen-gameover');
+    }
+
+    function onWin(){
+      const stop = Date.now();
+      const elapsed = Math.round((stop - startTime)/1000);
+      $("winTitle").textContent = `Chúc mừng ${playerName} – Lớp ${playerClass} đã cứu được công chúa!`;
+      $("winSub").textContent = `Thời gian hoàn thành: ${elapsed} giây`;
+      // save leaderboard
+      try{
+        // save online (preferred) or fallback to local
+        const sc = {name:playerName, class:playerClass, time:elapsed, date: formatDT(new Date(stop))};
+        saveScore(sc).then(res=>{
+          if(!res.ok) console.warn('Save failed', res.error);
+        }).catch(e=>console.warn(e));
+      }catch(e){ console.error(e); }
+      // fireworks
+      const area = $("fireworksArea"); area.innerHTML='';
+      for(let i=0;i<12;i++){ const d = document.createElement('div'); d.style.width='8px'; d.style.height='8px'; d.style.borderRadius='50%'; d.style.position='absolute'; d.style.left=(10+Math.random()*80)+'%'; d.style.top=(20+Math.random()*60)+'px'; d.style.background=['#ff6b6b','#ffd166','#6bcfff','#9b8cff','#7ed957'][i%5]; area.appendChild(d); d.style.transition='transform 1.2s ease-out, opacity 1.2s'; setTimeout(()=>{ d.style.transform='translateY(-140px) scale(.4)'; d.style.opacity='0'; }, 30+Math.random()*300); }
+      playTone(1320,0.18,'sine',0.14);
+      showScreenById('screen-win');
+    }
+
+    // leaderboard rendering
+    async function renderLeaderboard(){
+      try{
+        const arr = await loadTop();
+        arr.sort((a,b)=>a.time-b.time);
+        const top10 = arr.slice(0,10);
+        $("leaderboardBody").innerHTML = '';
+        $("leaderboardMessage").textContent = top10.length ? `Tổng bản ghi: ${arr.length}` : 'Chưa có bản ghi.';
+        top10.forEach((r,i)=>{ const tr=document.createElement('tr'); tr.innerHTML = `<td>#${i+1}</td><td>${escapeHtml(r.name)}</td><td>${escapeHtml(r.class)}</td><td>${r.time}</td><td>${r.date}</td>`; $("leaderboardBody").appendChild(tr); });
+        showScreenById('screen-leaderboard');
+      }catch(e){ console.error(e); }
+    }
+
+    // utils
+    function escapeHtml(s){ return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+    // Question manager (admin)
+    function renderQuestionManager(){
+      loadQuestionPool();
+      const list = $("qList"); list.innerHTML = '';
+      QUESTION_POOL.forEach((q, idx)=>{
+        const div = document.createElement('div'); div.className='q-item';
+        const left = document.createElement('div'); left.style.flex='1';
+        left.innerHTML = `<div style="font-weight:700">${idx+1}. ${escapeHtml(q.question)}</div><div class="small">A: ${escapeHtml(q.options[0])} • B: ${escapeHtml(q.options[1])} • C: ${escapeHtml(q.options[2])} • D: ${escapeHtml(q.options[3])}</div><div class="small">Đáp án: <strong>${q.correct}</strong></div>`;
+        const controls = document.createElement('div');
+        const btnE = document.createElement('button'); btnE.className='btn'; btnE.textContent='Sửa';
+        const btnD = document.createElement('button'); btnD.className='btn secondary'; btnD.textContent='Xóa';
+        btnE.addEventListener('click', ()=> loadQuestionIntoForm(idx));
+        btnD.addEventListener('click', ()=> { if(confirm('Xóa câu này?')){ QUESTION_POOL.splice(idx,1); saveCustomPool(); }});
+        controls.appendChild(btnE); controls.appendChild(btnD);
+        div.appendChild(left); div.appendChild(controls); list.appendChild(div);
+      });
+      $("questionsTextarea").value = JSON.stringify(QUESTION_POOL, null, 2);
+    }
+    function saveCustomPool(){ try{ localStorage.setItem(CUSTOM_POOL_KEY, JSON.stringify(QUESTION_POOL)); }catch(e){ alert('Lưu thất bại: '+e.message); } renderQuestionManager(); $("formMsg").style.display='block'; $("formMsg").style.color='#0a5'; $("formMsg").textContent='Đã lưu.'; setTimeout(()=> $("formMsg").style.display='none',2000); loadQuestionPool(); }
+    let editingIndex = -1;
+    function clearForm(){ editingIndex=-1; $("formTitle").textContent='Thêm câu mới'; $("formQuestion").value=''; $("formA").value=''; $("formB").value=''; $("formC").value=''; $("formD").value=''; $("formCorrect").value=''; $("btnAddQuestion").style.display='inline-block'; $("btnSaveEdit").style.display='none'; $("formMsg").style.display='none'; }
+    function loadQuestionIntoForm(i){ const q=QUESTION_POOL[i]; editingIndex=i; $("formTitle").textContent='Sửa câu #' + (i+1); $("formQuestion").value=q.question; $("formA").value=q.options[0]; $("formB").value=q.options[1]; $("formC").value=q.options[2]; $("formD").value=q.options[3]; $("formCorrect").value=q.correct; $("btnAddQuestion").style.display='none'; $("btnSaveEdit").style.display='inline-block'; }
+
+    function validateForm(){ if(!$("formQuestion").value.trim()) return 'Vui lòng nhập câu hỏi.'; if(!$("formA").value.trim()||!$("formB").value.trim()||!$("formC").value.trim()||!$("formD").value.trim()) return 'Vui lòng nhập đủ 4 lựa chọn.'; const c=($("formCorrect").value||'').trim().toUpperCase(); if(!['A','B','C','D'].includes(c)) return 'Đáp án đúng phải là A/B/C/D.'; return null; }
+
+    // exports / imports
+    $("btnExportJSON").addEventListener('click', ()=>{
+      const data = JSON.stringify(QUESTION_POOL, null, 2);
+      const blob = new Blob([data], {type:'application/json'}); const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href=url; a.download='prince_question_pool.json'; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+    });
+    $("btnExportCSV").addEventListener('click', ()=>{
+      let csv = 'question,optionA,optionB,optionC,optionD,correct\n';
+      QUESTION_POOL.forEach(q=>{ const row=[q.question,q.options[0],q.options[1],q.options[2],q.options[3],q.correct].map(c=>`"${String(c).replace(/"/g,'""')}"`).join(','); csv+=row+'\n'; });
+      const blob = new Blob([csv], {type:'text/csv'}); const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href=url; a.download='prince_question_pool.csv'; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+    });
+
+    // CSV import (basic)
+    $("btnImportCSV").addEventListener('click', ()=> $("csvFileInput").click());
+    $("csvFileInput").addEventListener('change', (e)=>{
+      const f = e.target.files[0]; if(!f) return;
+      const r = new FileReader(); r.onload = function(ev){
+        const text = ev.target.result; const rows = text.replace(/\r\n/g,'\n').split('\n').map(l=>l.trim()).filter(l=>l);
+        // naive parse: split on commas allowing quoted
+        const parsed = [];
+        for(const ln of rows){
+          const cols = []; let cur='', inQ=false;
+          for(let i=0;i<ln.length;i++){ const ch=ln[i]; if(ch==='"'){ if(inQ && ln[i+1]==='"'){ cur+='"'; i++; } else inQ=!inQ; } else if(ch===',' && !inQ){ cols.push(cur); cur=''; } else cur+=ch; }
+          cols.push(cur); parsed.push(cols);
+        }
+        if(parsed.length<=0) { alert('CSV rỗng'); return; }
+        if(parsed[0][0].toLowerCase().includes('question')) parsed.shift();
+        const imported = [];
+        parsed.forEach(rw=>{ if(rw.length>=6){ imported.push({question:rw[0], options:[rw[1],rw[2],rw[3],rw[4]], correct:(rw[5]||'A').trim().toUpperCase()}); } });
+        if(imported.length===0){ alert('Không tìm thấy câu hợp lệ trong CSV.'); return; }
+        if(confirm(`Nhập ${imported.length} câu. Ghi đè bộ hiện tại (OK) hay ghép thêm (Cancel)?`)){
+          QUESTION_POOL.length=0; imported.forEach(i=> QUESTION_POOL.push(i));
+        } else { imported.forEach(i=> QUESTION_POOL.push(i)); }
+        saveCustomPool();
+      };
+      r.readAsText(f,'UTF-8');
+    });
+
+    $("btnResetQuestions").addEventListener('click', ()=>{
+      if(!confirm('Reset về bộ câu mặc định?')) return;
+      localStorage.removeItem(CUSTOM_POOL_KEY); loadQuestionPool(); saveCustomPool(); alert('Đã reset');
+    });
+
+    // form actions
+    $("btnAddQuestion").addEventListener('click', ()=>{
+      const err = validateForm(); if(err){ $("formMsg").style.display='block'; $("formMsg").style.color='#a00'; $("formMsg").textContent=err; return; }
+      const item = { question: $("formQuestion").value.trim(), options:[ $("formA").value.trim(), $("formB").value.trim(), $("formC").value.trim(), $("formD").value.trim() ], correct: $("formCorrect").value.trim().toUpperCase() };
+      QUESTION_POOL.push(item); saveCustomPool(); clearForm();
+    });
+    $("btnSaveEdit").addEventListener('click', ()=>{
+      const err = validateForm(); if(err){ $("formMsg").style.display='block'; $("formMsg").style.color='#a00'; $("formMsg").textContent=err; return; }
+      if(editingIndex<0){ $("formMsg").style.display='block'; $("formMsg").style.color='#a00'; $("formMsg").textContent='Không có câu đang sửa.'; return; }
+      const item = { question: $("formQuestion").value.trim(), options:[ $("formA").value.trim(), $("formB").value.trim(), $("formC").value.trim(), $("formD").value.trim() ], correct: $("formCorrect").value.trim().toUpperCase() };
+      QUESTION_POOL[editingIndex] = item; saveCustomPool(); clearForm();
+    });
+    $("btnClearForm").addEventListener('click', clearForm);
+
+    // admin unlock and open manager
+    $("btnEditQuestions").addEventListener('click', ()=>{
+      const pass = $("adminPassword").value || '';
+      if(pass !== ADMIN_PASSWORD){ alert('Bạn chưa mở khóa Admin hoặc mật khẩu sai.'); return; }
+      renderQuestionManager(); $("questionsModal").style.display='block';
+    });
+    $("btnCloseQuestions").addEventListener('click', ()=> $("questionsModal").style.display='none');
+
+    // other UI bindings
+    $("btnStart").addEventListener('click', startGame);
+    $("qmQuit").addEventListener('click', ()=> { if(confirm('Thoát về đăng nhập? Tiến trình sẽ mất.')){ resetToLogin(); showScreenById('screen-login'); }});
+    $("btnRetry").addEventListener('click', ()=> { resetToLogin(); showScreenById('screen-login'); });
+    $("btnLeaderboard").addEventListener('click', async ()=>{
+  try{
+    const pass = window.prompt('Nhập mật khẩu Admin để xem bảng xếp hạng:');
+    if(pass === null) return; // user cancelled
+    if(pass === ADMIN_PASSWORD){
+      await renderLeaderboard();
+    } else {
+      alert('Mật khẩu Admin sai. Không thể xem bảng xếp hạng.');
+    }
+  }catch(e){ console.error(e); alert('Lỗi khi kiểm tra mật khẩu.'); }
+});
+    $("btnLeaderboardFromGameOver").addEventListener('click', renderLeaderboard);
+    $("btnViewLeaderboardFromWin").addEventListener('click', renderLeaderboard);
+    $("btnPlayAgainFromWin").addEventListener('click', ()=> { resetToLogin(); showScreenById('screen-login'); });
+    $("btnClearLeaderboard").addEventListener('click', ()=> { if(confirm('Xóa toàn bộ bảng xếp hạng?')){ localStorage.removeItem(LEADERBOARD_KEY); renderLeaderboard(); }});
+    $("btnCloseLeaderboard").addEventListener('click', ()=> showScreenById('screen-login'));
+
+    // helpers: reset
+    function resetToLogin(){ $("playerName").value = localStorage.getItem('prince_playerName') || ''; $("playerClass").value = localStorage.getItem('prince_playerClass') || ''; playerName=''; playerClass=''; startTime=null; stageIndex=0; qInStageIndex=0; selectedQuestionIndexes=[]; lastWrong=null; setTimeout(()=> setPrinceAtStage(0),60); }
+
+    // safe get element by id for older code
+    function get(id){ return document.getElementById(id); }
+
+    // init
+    (function init(){
+      loadQuestionPool();
+      if(localStorage.getItem('prince_playerName')) $("playerName").value = localStorage.getItem('prince_playerName');
+      if(localStorage.getItem('prince_playerClass')) $("playerClass").value = localStorage.getItem('prince_playerClass');
+      // set initial prince position after render
+      setTimeout(()=> setPrinceAtStage(0), 120);
+    })();
+
+    // small helpers to expose pool (debug)
+    window.PRGame = { QUESTION_POOL, loadQuestionPool, saveCustomPool, pickQuestionIndexes };
+
+  
+// --- 3D map helpers ---
+const victoryAudioElement = document.getElementById('victoryAudio');
+function playVictoryAudio(){
+  try{
+    // try HTML5 audio first (user-provided mp3)
+    if(victoryAudioElement){
+      // rewind and play (some browsers require user gesture to allow play; ensure audio context resumed elsewhere)
+      victoryAudioElement.currentTime = 0;
+      const p = victoryAudioElement.play(); if(p && typeof p.then === 'function'){ p.catch(()=> { /* ignore autoplay block */ }); }
+      return;
+    }
+  }catch(e){ console.warn('victory audio play failed', e); }
+  // fallback: synth a short arpeggio
+  try{
+    playTone(880,0.12,'sine',0.09); setTimeout(()=> playTone(1100,0.12,'sine',0.08),140); setTimeout(()=> playTone(1320,0.18,'sine',0.07),300);
+  }catch(e){}
+}
+
+function update3DStages(currentIndex){
+  const els = document.querySelectorAll('.stage-3d');
+  els.forEach(el=>{
+    const idx = parseInt(el.dataset.index,10);
+    el.classList.remove('current','past','upcoming');
+    if(idx < currentIndex) el.classList.add('past');
+    else if(idx === currentIndex) el.classList.add('current');
+    else el.classList.add('upcoming');
+  });
+  // move prince above the current stage center (compute bounding)
+  const cur = document.querySelector('.stage-3d.current');
+  if(cur){
+    const mapRect = document.getElementById('map').getBoundingClientRect();
+    const r = cur.getBoundingClientRect();
+    const prince = document.getElementById('prince');
+    const left = (r.left - mapRect.left) + (r.width/2) - (prince.offsetWidth/2);
+    const top = (r.top - mapRect.top) - 36;
+    prince.style.left = left + 'px';
+    prince.style.top = top + 'px';
+    // small pop animation
+    prince.style.transform = 'translateZ(40px)';
+    setTimeout(()=>{ prince.style.transform = ''; }, 800);
+  }
+}
+
+// enhance animatePrinceToStage to also call update3DStages and play victory audio when finishing a stage
+const _orig_animate = animatePrinceToStage;
+animatePrinceToStage = function(target, cb){
+  const prevStage = stageIndex;
+  _orig_animate(target, ()=>{
+    // called after animation
+    update3DStages(Math.min(target, STAGES-1));
+    // if target > prevStage: user just passed to next stage -> play a short celebration
+    if(target > prevStage){
+      // play small cheer for clearing stage (not final)
+      try{ document.getElementById('victoryAudio').currentTime = 0; document.getElementById('victoryAudio').play(); }catch(e){}
+    playVictoryAudio();
+    }
+    if(cb) cb();
+  });
+  // also immediately update classes so it looks responsive
+  update3DStages(Math.min(target, STAGES-1));
+};
+
+// call update on resize
+window.addEventListener('resize', ()=> update3DStages(stageIndex));
+
+// when finishing a full run (onWin), play a big victory with fireworks already present
+const _orig_onWin = onWin;
+onWin = function(){
+  // extra celebration: big audio + visual burst
+  try{ document.getElementById('victoryAudio').currentTime = 0; document.getElementById('victoryAudio').play(); }catch(e){}
+    playVictoryAudio();
+  // add confetti-like burst elements near fireworksArea
+  const area = document.getElementById('fireworksArea');
+  if(area){
+    for(let i=0;i<30;i++){
+      const p = document.createElement('div');
+      p.style.width = (6+Math.random()*10) + 'px';
+      p.style.height = p.style.width;
+      p.style.borderRadius = '50%';
+      p.style.position = 'absolute';
+      p.style.left = (10+Math.random()*80)+'%';
+      p.style.top = (40+Math.random()*40)+'px';
+      p.style.background = ['#ff6b6b','#ffd166','#6bcfff','#9b8cff','#7ed957'][Math.floor(Math.random()*5)];
+      p.style.opacity = '1';
+      p.style.transform = 'translateY(0) scale(1)';
+      p.style.transition = 'transform 1200ms ease-out, opacity 1200ms';
+      area.appendChild(p);
+      setTimeout(()=>{ p.style.transform = 'translateY(-220px) scale(.3)'; p.style.opacity = '0'; }, 30 + Math.random()*300);
+      setTimeout(()=> p.remove(), 1400);
+    }
+  }
+  // call original to keep leaderboard saving etc.
+  _orig_onWin();
+};
+
+// initialize 3D positions on load
+setTimeout(()=> update3DStages(stageIndex), 180);
+
+
+// Admin quick-view leaderboard button (uses the admin password input)
+const btnAdminView = document.getElementById('btnAdminViewLeaderboard');
+if(btnAdminView){
+  btnAdminView.addEventListener('click', async ()=>{
+    const passEl = document.getElementById('adminPassword');
+    const pass = passEl ? (passEl.value||'') : '';
+    if(pass === ADMIN_PASSWORD){
+      await renderLeaderboard();
+    } else {
+      alert('Mật khẩu Admin sai — không thể xem bảng.');
+    }
+  });
+}
+
+</script>
+
+<!--
+HOW TO SET UP ONLINE LEADERBOARD USING GOOGLE SHEETS (Apps Script)
+1) Create a new Google Sheet.
+2) In the sheet, open Extensions → Apps Script.
+3) Replace the Code.gs content with the script below and SAVE.
+
+----- Apps Script code (paste into Code.gs) -----
+function doGet(e){
+  // list top scores
+  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('scores');
+  if(!sh) return ContentService.createTextOutput(JSON.stringify([])).setMimeType(ContentService.MimeType.JSON);
+  const data = sh.getDataRange().getValues().slice(1); // skip header
+  const arr = data.map(r=>({name:r[0], class:r[1], time: Number(r[2])||0, date:r[3]}));
+  // sort ascending by time
+  arr.sort((a,b)=>a.time - b.time);
+  return ContentService.createTextOutput(JSON.stringify(arr)).setMimeType(ContentService.MimeType.JSON);
+}
+
+function doPost(e){
+  // expect JSON body with {name, class, time, date}
+  try{
+    const body = e.postData.contents ? JSON.parse(e.postData.contents) : {};
+    const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('scores');
+    if(!sh) return ContentService.createTextOutput(JSON.stringify({ok:false,message:'No sheet'})).setMimeType(ContentService.MimeType.JSON);
+    sh.appendRow([body.name||'', body.class||'', body.time||0, body.date||'']);
+    return ContentService.createTextOutput(JSON.stringify({ok:true})).setMimeType(ContentService.MimeType.JSON);
+  }catch(err){
+    return ContentService.createTextOutput(JSON.stringify({ok:false, error:err.message})).setMimeType(ContentService.MimeType.JSON);
+  }
+}
+----- END Apps Script -----
+
+4) In the Sheet, create a sheet/tab named exactly: scores
+   Put headers in row 1: Name | Class | Time | Date
+
+5) Deploy:
+   - Click 'Deploy' → 'New deployment' → Select 'Web app'
+   - Set "Who has access" to "Anyone" (or "Anyone, even anonymous") so external clients can POST/GET
+   - Copy the Web app URL (it will be like https://script.google.com/macros/s/XXXX/exec)
+
+6) Use the Web app URL as LEADERBOARD_ENDPOINT in the HTML:
+   - In the game's script, set LEADERBOARD_ENDPOINT = "https://script.google.com/macros/s/XXXX/exec"
+
+Notes:
+- This simple Apps Script accepts GET (list all scores) and POST (append a score).
+- For better security, you can set up a token check or require a secret key in the POST body.
+- If you want the endpoint to provide /list and /add paths, you can implement path parsing; the game's code uses endpoints "/list" and "/add" by appending; however Apps Script exec URL accepts only the base URL: therefore set LEADERBOARD_ENDPOINT to the base URL and the game will POST to base + "/add". To support that, the Apps Script doPost/doGet can inspect e.pathInfo or the query parameter; simplest is to use the base URL and update the game's send/fetch functions to call base directly. (The provided HTML uses base + "/add" - replace with base if necessary.)
+-->
+
+
+</body>
+</html>
